@@ -1,11 +1,17 @@
 {
-  "resources": {
-    "models": {
-    }
-  },
-  "window": {
-    "height": 600,
-    "title": "Hello, window!",
-    "width": 800
-  }
+ "resources": {
+ "models": {
+ "cube": {
+ "path": "cube/cube.obj"
+ },
+ "plane": {
+ "path": "plane/plane.obj"
+ }
+ }
+ },
+ "window": {
+ "height": 720,
+ "title": "Metro Station",
+ "width": 1280
+ }
 }
