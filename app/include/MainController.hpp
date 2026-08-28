@@ -27,6 +27,13 @@ struct SpotLight {
     float quadratic;
 };
 
+enum class EventState {
+    Idle,
+    TrainApproaching,
+    TrainArrived,
+    DoorsOpen
+};
+
 class MainController final : public engine::core::Controller {
 public:
     std::string_view name() const override {
@@ -39,6 +46,10 @@ public:
 
     SpotLight &spot_light() {
         return m_spot_light;
+    }
+
+    EventState event_state() const {
+        return m_event_state;
     }
 
 private:
@@ -60,6 +71,8 @@ private:
 
     void setup_lights();
 
+    void update_event_chain(float dt);
+
     void draw_scene();
 
     void draw_platform();
@@ -71,6 +84,12 @@ private:
     std::vector<PointLight> m_point_lights;
     SpotLight m_spot_light{};
     bool m_cursor_enabled{true};
+
+    EventState m_event_state{EventState::Idle};
+    float m_event_timer{0.0f};
+    std::vector<float> m_point_light_base_intensity;
+    glm::vec3 m_spot_light_base_position{};
+    float m_spot_light_base_intensity{};
 };
 
 }// namespace app

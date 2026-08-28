@@ -27,10 +27,19 @@ void MainController::poll_events() {
         m_cursor_enabled = !m_cursor_enabled;
         platform->set_enable_cursor(m_cursor_enabled);
     }
+    if (platform->key(engine::platform::KeyId::KEY_E).state() == engine::platform::Key::State::JustPressed) {
+        if (m_event_state == EventState::Idle) {
+            m_event_state = EventState::TrainApproaching;
+            m_event_timer = 0.0f;
+            spdlog::info("Event chain: Idle -> TrainApproaching");
+        }
+    }
 }
 
 void MainController::update() {
     update_camera();
+    auto platform = engine::core::Controller::get<engine::platform::PlatformController>();
+    update_event_chain(platform->dt());
 }
 
 void MainController::begin_draw() {
@@ -51,6 +60,10 @@ void MainController::setup_lights() {
             PointLight{glm::vec3(0.0f, 3.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.9f), 1.5f, 1.0f, 0.09f, 0.032f},
             PointLight{glm::vec3(6.0f, 3.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.9f), 1.5f, 1.0f, 0.09f, 0.032f},
     };
+    m_point_light_base_intensity.clear();
+    for (const auto &light: m_point_lights) {
+        m_point_light_base_intensity.push_back(light.intensity);
+    }
 
     m_spot_light = SpotLight{
             glm::vec3(0.0f, 1.5f, -20.0f),
@@ -60,6 +73,62 @@ void MainController::setup_lights() {
             glm::cos(glm::radians(15.0f)),
             glm::cos(glm::radians(20.0f)),
             1.0f, 0.09f, 0.032f};
+    m_spot_light_base_position = m_spot_light.position;
+    m_spot_light_base_intensity = m_spot_light.intensity;
+}
+
+void MainController::update_event_chain(float dt) {
+    const float approach_duration = 2.5f;
+    const float arrival_duration = 2.5f;
+    const float doors_open_duration = 3.0f;
+
+    switch (m_event_state) {
+        case EventState::Idle:
+            break;
+
+        case EventState::TrainApproaching: {
+            m_event_timer += dt;
+            float t = glm::clamp(m_event_timer / approach_duration, 0.0f, 1.0f);
+            glm::vec3 target_position = m_spot_light_base_position + glm::vec3(0.0f, 0.0f, 15.0f);
+            m_spot_light.position = glm::mix(m_spot_light_base_position, target_position, t);
+            m_spot_light.intensity = glm::mix(m_spot_light_base_intensity, m_spot_light_base_intensity * 1.5f, t);
+            if (m_event_timer >= approach_duration) {
+                m_event_state = EventState::TrainArrived;
+                m_event_timer = 0.0f;
+                spdlog::info("Event chain: TrainApproaching -> TrainArrived");
+            }
+            break;
+        }
+
+        case EventState::TrainArrived: {
+            m_event_timer += dt;
+            float flicker = 1.0f + 0.3f * std::sin(m_event_timer * 20.0f);
+            for (size_t i = 0; i < m_point_lights.size(); ++i) {
+                m_point_lights[i].intensity = m_point_light_base_intensity[i] * flicker;
+            }
+            if (m_event_timer >= arrival_duration) {
+                m_event_state = EventState::DoorsOpen;
+                m_event_timer = 0.0f;
+                spdlog::info("Event chain: TrainArrived -> DoorsOpen");
+            }
+            break;
+        }
+
+        case EventState::DoorsOpen: {
+            m_event_timer += dt;
+            for (size_t i = 0; i < m_point_lights.size(); ++i) {
+                m_point_lights[i].intensity = m_point_light_base_intensity[i];
+            }
+            if (m_event_timer >= doors_open_duration) {
+                m_event_state = EventState::Idle;
+                m_event_timer = 0.0f;
+                m_spot_light.position = m_spot_light_base_position;
+                m_spot_light.intensity = m_spot_light_base_intensity;
+                spdlog::info("Event chain: DoorsOpen -> Idle");
+            }
+            break;
+        }
+    }
 }
 
 void MainController::send_light_uniforms(engine::resources::Shader *shader) {
@@ -146,4 +215,4 @@ void MainController::update_camera() {
     camera->zoom(mouse.scroll);
 }
 
-}
+}// namespace app
