@@ -2,6 +2,7 @@
 #define MAINCONTROLLER_HPP
 
 #include <engine/core/Engine.hpp>
+#include <engine/graphics/Bloom.hpp>
 #include <vector>
 
 namespace app {
@@ -79,6 +80,8 @@ private:
 
     void draw_pillars();
 
+    void draw_lamps();
+
     void send_light_uniforms(engine::resources::Shader *shader);
 
     std::vector<PointLight> m_point_lights;
@@ -90,6 +93,8 @@ private:
     std::vector<float> m_point_light_base_intensity;
     glm::vec3 m_spot_light_base_position{};
     float m_spot_light_base_intensity{};
+
+    engine::graphics::Bloom m_bloom;
 };
 
 }// namespace app

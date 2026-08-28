@@ -1,5 +1,6 @@
 #include <MainController.hpp>
 #include <engine/graphics/GraphicsController.hpp>
+#include <engine/graphics/OpenGL.hpp>
 #include <engine/platform/PlatformController.hpp>
 #include <engine/resources/ResourcesController.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -11,6 +12,9 @@ namespace app {
 void MainController::initialize() {
     engine::graphics::OpenGL::enable_depth_testing();
     setup_lights();
+
+    auto platform = engine::core::Controller::get<engine::platform::PlatformController>();
+    m_bloom.initialize(platform->window()->width(), platform->window()->height());
 }
 
 bool MainController::loop() {
@@ -43,11 +47,46 @@ void MainController::update() {
 }
 
 void MainController::begin_draw() {
-    engine::graphics::OpenGL::clear_buffers();
 }
 
 void MainController::draw() {
+    auto resources = engine::core::Controller::get<engine::resources::ResourcesController>();
+
+    m_bloom.begin_scene_capture();
+    engine::graphics::OpenGL::clear_buffers();
     draw_scene();
+    draw_lamps();
+    m_bloom.end_scene_capture();
+
+    bool horizontal = true;
+    bool first_iteration = true;
+    const int blur_amount = 10;
+    auto blur_shader = resources->shader("blur");
+    blur_shader->use();
+    for (int i = 0; i < blur_amount; ++i) {
+        m_bloom.bind_pingpong_framebuffer(horizontal ? 1 : 0);
+        blur_shader->set_bool("horizontal", horizontal);
+        if (first_iteration) {
+            m_bloom.bind_bright_texture(0);
+            first_iteration = false;
+        } else {
+            m_bloom.bind_pingpong_texture(horizontal ? 0 : 1, 0);
+        }
+        blur_shader->set_int("image", 0);
+        m_bloom.draw_quad();
+        horizontal = !horizontal;
+    }
+
+    m_bloom.bind_default_framebuffer();
+    engine::graphics::OpenGL::clear_buffers();
+    auto combine_shader = resources->shader("bloom_final");
+    combine_shader->use();
+    m_bloom.bind_scene_texture(0);
+    combine_shader->set_int("scene", 0);
+    m_bloom.bind_pingpong_texture(horizontal ? 0 : 1, 1);
+    combine_shader->set_int("bloom_blur", 1);
+    combine_shader->set_float("exposure", 1.0f);
+    m_bloom.draw_quad();
 }
 
 void MainController::end_draw() {
@@ -190,6 +229,25 @@ void MainController::draw_pillars() {
         pillar_model = glm::scale(pillar_model, glm::vec3(0.3f, 1.5f, 0.3f));
         shader->set_mat4("model", pillar_model);
         shader->set_vec3("object_color", glm::vec3(0.5f, 0.5f, 0.52f));
+        cube->draw(shader);
+    }
+}
+
+void MainController::draw_lamps() {
+    auto shader = engine::core::Controller::get<engine::resources::ResourcesController>()->shader("emissive");
+    auto graphics = engine::core::Controller::get<engine::graphics::GraphicsController>();
+    auto cube = engine::core::Controller::get<engine::resources::ResourcesController>()->model("cube");
+
+    shader->use();
+    shader->set_mat4("projection", graphics->projection_matrix());
+    shader->set_mat4("view", graphics->camera()->view_matrix());
+
+    for (const auto &light: m_point_lights) {
+        glm::mat4 lamp_model(1.0f);
+        lamp_model = glm::translate(lamp_model, light.position);
+        lamp_model = glm::scale(lamp_model, glm::vec3(0.15f));
+        shader->set_mat4("model", lamp_model);
+        shader->set_vec3("emissive_color", light.color * 3.0f);
         cube->draw(shader);
     }
 }
