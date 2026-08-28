@@ -33,6 +33,14 @@ public:
         return "app::MainController";
     }
 
+    std::vector<PointLight> &point_lights() {
+        return m_point_lights;
+    }
+
+    SpotLight &spot_light() {
+        return m_spot_light;
+    }
+
 private:
     void initialize() override;
 
@@ -65,6 +73,6 @@ private:
     bool m_cursor_enabled{true};
 };
 
-}
+}// namespace app
 
-#endif
+#endif//MAINCONTROLLER_HPP
