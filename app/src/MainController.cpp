@@ -15,6 +15,9 @@ void MainController::initialize() {
 
     auto platform = engine::core::Controller::get<engine::platform::PlatformController>();
     m_bloom.initialize(platform->window()->width(), platform->window()->height());
+
+    auto camera = engine::core::Controller::get<engine::graphics::GraphicsController>()->camera();
+    camera->Position = glm::vec3(0.0f, 1.7f, 10.0f);
 }
 
 bool MainController::loop() {
