@@ -100,9 +100,9 @@ public:
     }
 
 private:
-    void process_node(const aiNode *node);
+    void process_node(const aiNode *node, const aiMatrix4x4 &parent_transform);
 
-    void process_mesh(aiMesh *mesh);
+    void process_mesh(aiMesh *mesh, const aiMatrix4x4 &transform);
 
     std::vector<Texture *> process_materials(const aiMaterial *material);
 
@@ -176,46 +176,55 @@ Shader *ResourcesController::shader(const std::string &name, const std::filesyst
 
 std::vector<Mesh> AssimpSceneProcessor::process_meshes() {
     m_meshes.clear();
-    process_node(m_scene->mRootNode);
+    aiMatrix4x4 identity;
+    process_node(m_scene->mRootNode, identity);
     return std::move(m_meshes);
 }
 
-void AssimpSceneProcessor::process_node(const aiNode *node) {
+void AssimpSceneProcessor::process_node(const aiNode *node, const aiMatrix4x4 &parent_transform) {
+    aiMatrix4x4 global_transform = parent_transform * node->mTransformation;
     for (uint32_t i = 0; i < node->mNumMeshes; ++i) {
         auto mesh = m_scene->mMeshes[node->mMeshes[i]];
-        process_mesh(mesh);
+        process_mesh(mesh, global_transform);
     }
     for (uint32_t i = 0; i < node->mNumChildren; ++i) {
-        process_node(node->mChildren[i]);
+        process_node(node->mChildren[i], global_transform);
     }
 }
 
-void AssimpSceneProcessor::process_mesh(aiMesh *mesh) {
+void AssimpSceneProcessor::process_mesh(aiMesh *mesh, const aiMatrix4x4 &transform) {
+    aiMatrix3x3 normal_matrix(transform);
+    normal_matrix.Inverse().Transpose();
+
     std::vector<Vertex> vertices;
     vertices.reserve(mesh->mNumVertices);
     for (unsigned int i = 0; i < mesh->mNumVertices; ++i) {
         Vertex vertex{};
-        vertex.Position.x = mesh->mVertices[i].x;
-        vertex.Position.y = mesh->mVertices[i].y;
-        vertex.Position.z = mesh->mVertices[i].z;
+        aiVector3D transformed_pos = transform * mesh->mVertices[i];
+        vertex.Position.x = transformed_pos.x;
+        vertex.Position.y = transformed_pos.y;
+        vertex.Position.z = transformed_pos.z;
 
         if (mesh->HasNormals()) {
-            vertex.Normal.x = mesh->mNormals[i].x;
-            vertex.Normal.y = mesh->mNormals[i].y;
-            vertex.Normal.z = mesh->mNormals[i].z;
+            aiVector3D transformed_normal = normal_matrix * mesh->mNormals[i];
+            vertex.Normal.x = transformed_normal.x;
+            vertex.Normal.y = transformed_normal.y;
+            vertex.Normal.z = transformed_normal.z;
         }
 
         if (mesh->mTextureCoords[0]) {
             vertex.TexCoords.x = mesh->mTextureCoords[0][i].x;
             vertex.TexCoords.y = mesh->mTextureCoords[0][i].y;
 
-            vertex.Tangent.x = mesh->mTangents[i].x;
-            vertex.Tangent.y = mesh->mTangents[i].y;
-            vertex.Tangent.z = mesh->mTangents[i].z;
+            aiVector3D transformed_tangent = normal_matrix * mesh->mTangents[i];
+            vertex.Tangent.x = transformed_tangent.x;
+            vertex.Tangent.y = transformed_tangent.y;
+            vertex.Tangent.z = transformed_tangent.z;
 
-            vertex.Bitangent.x = mesh->mBitangents[i].x;
-            vertex.Bitangent.y = mesh->mBitangents[i].y;
-            vertex.Bitangent.z = mesh->mBitangents[i].z;
+            aiVector3D transformed_bitangent = normal_matrix * mesh->mBitangents[i];
+            vertex.Bitangent.x = transformed_bitangent.x;
+            vertex.Bitangent.y = transformed_bitangent.y;
+            vertex.Bitangent.z = transformed_bitangent.z;
         }
         vertices.push_back(vertex);
     }
@@ -254,6 +263,13 @@ void AssimpSceneProcessor::process_material_type(std::vector<Texture *> &texture
     for (uint32_t i = 0; i < material_count; ++i) {
         aiString ai_texture_path_string;
         material->GetTexture(type, i, &ai_texture_path_string);
+        if (ai_texture_path_string.C_Str()[0] == '*') {
+            // Embedded texture (common in .glb files) - not supported by this
+            // engine's texture loader, which only reads external image files.
+            // Skip it instead of crashing; the mesh renders using the
+            // object_color/emissive_color uniforms set by the app instead.
+            continue;
+        }
         std::filesystem::path texture_path = m_model_path.parent_path() / ai_texture_path_string.C_Str();
         Texture *texture = m_resources_controller->texture(texture_path.string(), texture_path, assimp_texture_type_to_engine(type));
         textures.emplace_back(texture);
