@@ -1,17 +1,23 @@
 {
- "resources": {
- "models": {
- "cube": {
- "path": "cube/cube.obj"
- },
- "plane": {
- "path": "plane/plane.obj"
- }
- }
- },
- "window": {
- "height": 720,
- "title": "Metro Station",
- "width": 1280
- }
+  "resources": {
+    "models": {
+      "floor": {
+        "path": "floor/floor.glb"
+      },
+      "rail": {
+        "path": "rail/rail.glb"
+      },
+      "light": {
+        "path": "light/light.glb"
+      },
+      "pillar": {
+        "path": "pillar/pillar.glb"
+      }
+    }
+  },
+  "window": {
+    "height": 720,
+    "title": "Metro Station",
+    "width": 1280
+  }
 }

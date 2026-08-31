@@ -78,6 +78,10 @@ private:
 
     void draw_platform();
 
+    void draw_ceiling();
+
+    void draw_rails();
+
     void draw_pillars();
 
     void draw_lamps();

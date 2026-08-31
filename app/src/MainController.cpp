@@ -88,7 +88,7 @@ void MainController::draw() {
     combine_shader->set_int("scene", 0);
     m_bloom.bind_pingpong_texture(horizontal ? 0 : 1, 1);
     combine_shader->set_int("bloom_blur", 1);
-    combine_shader->set_float("exposure", 1.0f);
+    combine_shader->set_float("exposure", 0.65f);
     m_bloom.draw_quad();
 }
 
@@ -98,9 +98,11 @@ void MainController::end_draw() {
 
 void MainController::setup_lights() {
     m_point_lights = {
-            PointLight{glm::vec3(-6.0f, 3.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.9f), 1.5f, 1.0f, 0.09f, 0.032f},
-            PointLight{glm::vec3(0.0f, 3.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.9f), 1.5f, 1.0f, 0.09f, 0.032f},
-            PointLight{glm::vec3(6.0f, 3.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.9f), 1.5f, 1.0f, 0.09f, 0.032f},
+            PointLight{glm::vec3(-8.0f, 5.0f, -8.0f), glm::vec3(1.0f, 0.85f, 0.6f), 2.0f, 1.0f, 0.09f, 0.032f},
+            PointLight{glm::vec3(-4.0f, 5.0f, -8.0f), glm::vec3(1.0f, 0.85f, 0.6f), 2.0f, 1.0f, 0.09f, 0.032f},
+            PointLight{glm::vec3(0.0f, 5.0f, -8.0f), glm::vec3(1.0f, 0.85f, 0.6f), 2.0f, 1.0f, 0.09f, 0.032f},
+            PointLight{glm::vec3(4.0f, 5.0f, -8.0f), glm::vec3(1.0f, 0.85f, 0.6f), 2.0f, 1.0f, 0.09f, 0.032f},
+            PointLight{glm::vec3(8.0f, 5.0f, -8.0f), glm::vec3(1.0f, 0.85f, 0.6f), 2.0f, 1.0f, 0.09f, 0.032f},
     };
     m_point_light_base_intensity.clear();
     for (const auto &light: m_point_lights) {
@@ -207,39 +209,79 @@ void MainController::draw_scene() {
     send_light_uniforms(shader);
 
     draw_platform();
+    draw_ceiling();
+    draw_rails();
     draw_pillars();
 }
 
 void MainController::draw_platform() {
     auto shader = engine::core::Controller::get<engine::resources::ResourcesController>()->shader("lit");
-    auto plane = engine::core::Controller::get<engine::resources::ResourcesController>()->model("plane");
+    auto floor = engine::core::Controller::get<engine::resources::ResourcesController>()->model("floor");
 
-    glm::mat4 floor_model(1.0f);
-    floor_model = glm::scale(floor_model, glm::vec3(10.0f, 1.0f, 25.0f));
-    shader->set_mat4("model", floor_model);
-    shader->set_vec3("object_color", glm::vec3(0.35f, 0.35f, 0.38f));
-    plane->draw(shader);
+    const float tile_size = 4.0f;
+    const float scale_factor = tile_size / 2.0f;
+    for (int xi = -2; xi <= 2; ++xi) {
+        for (int zi = -6; zi <= 1; ++zi) {
+            glm::mat4 tile_model(1.0f);
+            tile_model = glm::translate(tile_model, glm::vec3(xi * tile_size, 0.0f, zi * tile_size));
+            tile_model = glm::scale(tile_model, glm::vec3(scale_factor));
+            shader->set_mat4("model", tile_model);
+            shader->set_vec3("object_color", glm::vec3(0.35f, 0.35f, 0.38f));
+            floor->draw(shader);
+        }
+    }
+}
+
+void MainController::draw_ceiling() {
+    auto shader = engine::core::Controller::get<engine::resources::ResourcesController>()->shader("lit");
+    auto floor = engine::core::Controller::get<engine::resources::ResourcesController>()->model("floor");
+
+    const float tile_size = 4.0f;
+    const float scale_factor = tile_size / 2.0f;
+    for (int xi = -2; xi <= 2; ++xi) {
+        for (int zi = -6; zi <= 1; ++zi) {
+            glm::mat4 tile_model(1.0f);
+            tile_model = glm::translate(tile_model, glm::vec3(xi * tile_size, 5.4f, zi * tile_size));
+            tile_model = glm::rotate(tile_model, glm::radians(180.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+            tile_model = glm::scale(tile_model, glm::vec3(scale_factor));
+            shader->set_mat4("model", tile_model);
+            shader->set_vec3("object_color", glm::vec3(0.18f, 0.18f, 0.2f));
+            floor->draw(shader);
+        }
+    }
+}
+
+void MainController::draw_rails() {
+    auto shader = engine::core::Controller::get<engine::resources::ResourcesController>()->shader("lit");
+    auto rail = engine::core::Controller::get<engine::resources::ResourcesController>()->model("rail");
+
+    glm::mat4 rail_model(1.0f);
+    rail_model = glm::translate(rail_model, glm::vec3(0.0f, 0.0f, 9.0f));
+    rail_model = glm::rotate(rail_model, glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    rail_model = glm::scale(rail_model, glm::vec3(1.5f));
+    shader->set_mat4("model", rail_model);
+    shader->set_vec3("object_color", glm::vec3(0.5f, 0.42f, 0.1f));
+    rail->draw(shader);
 }
 
 void MainController::draw_pillars() {
     auto shader = engine::core::Controller::get<engine::resources::ResourcesController>()->shader("lit");
-    auto cube = engine::core::Controller::get<engine::resources::ResourcesController>()->model("cube");
+    auto pillar = engine::core::Controller::get<engine::resources::ResourcesController>()->model("pillar");
 
-    float pillar_x_positions[] = {-6.0f, 0.0f, 6.0f};
+    float pillar_x_positions[] = {-8.0f, -4.0f, 0.0f, 4.0f, 8.0f};
     for (float x: pillar_x_positions) {
         glm::mat4 pillar_model(1.0f);
-        pillar_model = glm::translate(pillar_model, glm::vec3(x, 1.5f, 0.0f));
-        pillar_model = glm::scale(pillar_model, glm::vec3(0.3f, 1.5f, 0.3f));
+        pillar_model = glm::translate(pillar_model, glm::vec3(x, 0.0f, -8.0f));
         shader->set_mat4("model", pillar_model);
-        shader->set_vec3("object_color", glm::vec3(0.5f, 0.5f, 0.52f));
-        cube->draw(shader);
+        shader->set_vec3("object_color", glm::vec3(0.6f, 0.6f, 0.62f));
+        pillar->draw(shader);
     }
 }
 
 void MainController::draw_lamps() {
     auto shader = engine::core::Controller::get<engine::resources::ResourcesController>()->shader("emissive");
     auto graphics = engine::core::Controller::get<engine::graphics::GraphicsController>();
-    auto cube = engine::core::Controller::get<engine::resources::ResourcesController>()->model("cube");
+    auto light_model = engine::core::Controller::get<engine::resources::ResourcesController>()->model("light");
 
     shader->use();
     shader->set_mat4("projection", graphics->projection_matrix());
@@ -248,10 +290,9 @@ void MainController::draw_lamps() {
     for (const auto &light: m_point_lights) {
         glm::mat4 lamp_model(1.0f);
         lamp_model = glm::translate(lamp_model, light.position);
-        lamp_model = glm::scale(lamp_model, glm::vec3(0.15f));
         shader->set_mat4("model", lamp_model);
         shader->set_vec3("emissive_color", light.color * 3.0f);
-        cube->draw(shader);
+        light_model->draw(shader);
     }
 }
 
