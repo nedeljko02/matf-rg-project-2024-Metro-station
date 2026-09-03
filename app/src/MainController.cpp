@@ -260,7 +260,7 @@ void MainController::draw_rails() {
     rail_model = glm::rotate(rail_model, glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
     rail_model = glm::scale(rail_model, glm::vec3(1.5f));
     shader->set_mat4("model", rail_model);
-    shader->set_vec3("object_color", glm::vec3(0.5f, 0.42f, 0.1f));
+    shader->set_vec3("object_color", glm::vec3(0.3f, 0.2f, 0.15f));
     rail->draw(shader);
 }
 
