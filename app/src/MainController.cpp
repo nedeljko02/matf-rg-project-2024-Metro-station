@@ -53,43 +53,11 @@ void MainController::begin_draw() {
 }
 
 void MainController::draw() {
-    auto resources = engine::core::Controller::get<engine::resources::ResourcesController>();
-
-    m_bloom.begin_scene_capture();
-    engine::graphics::OpenGL::clear_buffers();
+    m_bloom.begin();
     draw_scene();
     draw_lamps();
-    m_bloom.end_scene_capture();
-
-    bool horizontal = true;
-    bool first_iteration = true;
-    const int blur_amount = 10;
-    auto blur_shader = resources->shader("blur");
-    blur_shader->use();
-    for (int i = 0; i < blur_amount; ++i) {
-        m_bloom.bind_pingpong_framebuffer(horizontal ? 1 : 0);
-        blur_shader->set_bool("horizontal", horizontal);
-        if (first_iteration) {
-            m_bloom.bind_bright_texture(0);
-            first_iteration = false;
-        } else {
-            m_bloom.bind_pingpong_texture(horizontal ? 0 : 1, 0);
-        }
-        blur_shader->set_int("image", 0);
-        m_bloom.draw_quad();
-        horizontal = !horizontal;
-    }
-
-    m_bloom.bind_default_framebuffer();
-    engine::graphics::OpenGL::clear_buffers();
-    auto combine_shader = resources->shader("bloom_final");
-    combine_shader->use();
-    m_bloom.bind_scene_texture(0);
-    combine_shader->set_int("scene", 0);
-    m_bloom.bind_pingpong_texture(horizontal ? 0 : 1, 1);
-    combine_shader->set_int("bloom_blur", 1);
-    combine_shader->set_float("exposure", 0.65f);
-    m_bloom.draw_quad();
+    m_bloom.end();
+    m_bloom.pass();
 }
 
 void MainController::end_draw() {
