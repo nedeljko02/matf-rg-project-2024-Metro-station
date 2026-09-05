@@ -1,11 +1,23 @@
 {
   "resources": {
     "models": {
+      "floor": {
+        "path": "floor/floor.glb"
+      },
+      "rail": {
+        "path": "rail/rail.glb"
+      },
+      "light": {
+        "path": "light/light.glb"
+      },
+      "pillar": {
+        "path": "pillar/pillar.glb"
+      }
     }
   },
   "window": {
-    "height": 600,
-    "title": "Hello, window!",
-    "width": 800
+    "height": 720,
+    "title": "Metro Station",
+    "width": 1280
   }
 }

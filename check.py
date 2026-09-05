@@ -20,7 +20,7 @@ import re
 import sys
 from enum import Enum
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Union, Union
 
 
 class StatusCodes(Enum):
@@ -166,7 +166,7 @@ class NamingConvention(Rule):
 
     def detect(
         self, source_lines: List[str], file_name: Path
-    ) -> List[RuleViolation | str]:
+    ) -> List[Union[RuleViolation, str]]:
         """
         Check naming conventions in C++ source code string using libclang.
         Args:
@@ -202,7 +202,7 @@ class NamingConvention(Rule):
 
         replaced_includes = replace_includes_with_space("".join(source_lines))
         unsaved_files = [(file_name, replaced_includes)]
-        all_violations: List[RuleViolation | str] = []
+        all_violations: List[Union[RuleViolation, str]] = []
         # We parse the source code directly from a string using an unsaved file
         # Use specific options to skip include processing
         # Parse the string
